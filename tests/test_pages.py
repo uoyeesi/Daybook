@@ -25,6 +25,14 @@ class Pages(AppCase):
         ]:
             self.assertIn(expected, html)
 
+    def test_the_calendar_page_has_a_switch_for_each_kind_of_day(self):
+        self.register()
+        html = self.client.get("/").get_data(as_text=True)
+        for kind in ["federal", "observance", "market", "mine"]:
+            self.assertIn(f'id="cal-show-{kind}"', html)
+        # where the page says a month is outside the loaded Fed and report dates
+        self.assertIn('id="cal-coverage"', html)
+
     def test_no_page_has_script_or_style_written_into_it(self):
         """The browser is told to run nothing written into a page. So nothing may be."""
         self.register()

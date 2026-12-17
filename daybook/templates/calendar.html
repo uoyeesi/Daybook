@@ -38,8 +38,10 @@
     <div class="cal-show" role="group" aria-label="Show on the calendar">
       <label><input type="checkbox" id="cal-show-federal" checked><span class="cal-dot" data-kind="federal"></span>Federal holidays</label>
       <label><input type="checkbox" id="cal-show-observance" checked><span class="cal-dot" data-kind="observance"></span>Observances</label>
+      <label><input type="checkbox" id="cal-show-market" checked><span class="cal-dot" data-kind="market"></span>Stock market</label>
       <label><input type="checkbox" id="cal-show-mine" checked><span class="cal-dot" data-kind="mine"></span>My events</label>
     </div>
+    <p class="aside cal-coverage" id="cal-coverage" hidden></p>
   </div>
 
   <div class="stage-side">
@@ -105,5 +107,5 @@
   </div>
 </div>
 
-<p class="aside foot">Holidays are worked out by rule for {{ first_year }} to {{ last_year }}. The days the clocks change follow the law as it stood in 2026.</p>
+<p class="aside foot">Holidays and stock market days are worked out by rule for {{ first_year }} to {{ last_year }}. The days the clocks change follow the law as it stood in 2026. Fed decisions and the jobs, inflation and GDP reports are copied from the published schedules, and can change after they are published.</p>
 {% endblock %}

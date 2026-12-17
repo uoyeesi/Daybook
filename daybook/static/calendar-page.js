@@ -21,7 +21,7 @@
   const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
   const SAVED_SHOW = 'daybook-show-v1';
   const FIRST_YEAR = Number(stage.getAttribute('data-first-year')), LAST_YEAR = Number(stage.getAttribute('data-last-year'));
-  const KIND_LABELS = { federal: 'Federal holiday', observance: 'Observance', mine: 'My event' };
+  const KIND_LABELS = { federal: 'Federal holiday', observance: 'Observance', market: 'Stock market', mine: 'My event' };
   const REPEAT_LABELS = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
 
   // Builds an element. Children are added as text unless they are elements, so
@@ -88,7 +88,7 @@
   let events = [];
   let savedShow = {};
   try { savedShow = JSON.parse(window.localStorage.getItem(SAVED_SHOW)) || {}; } catch (error) { savedShow = {}; }
-  const show = { federal: savedShow.federal !== false, observance: savedShow.observance !== false, mine: savedShow.mine !== false };
+  const show = { federal: savedShow.federal !== false, observance: savedShow.observance !== false, market: savedShow.market !== false, mine: savedShow.mine !== false };
   const today = todayKey();
   let selected = inRange(today) ? today : R.key(FIRST_YEAR, 1, 1);
   let view = { year: Number(selected.slice(0, 4)), month: Number(selected.slice(5, 7)) };
@@ -147,8 +147,19 @@
       });
       body.appendChild(row);
     });
+    drawCoverage();
     el('cal-prev').disabled = view.year === FIRST_YEAR && view.month === 1;
     el('cal-next').disabled = view.year === LAST_YEAR && view.month === 12;
+  }
+
+  // The Fed and report days are copied from published schedules, which only reach so far.
+  // Outside that stretch the calendar says so, instead of looking as if nothing is planned.
+  function drawCoverage() {
+    const schedule = R.SCHEDULE, month = R.key(view.year, view.month, 1).slice(0, 7), note = el('cal-coverage');
+    const name = function (k) { return R.MONTHS[Number(k.slice(5, 7)) - 1] + ' ' + k.slice(0, 4); };
+    note.hidden = !show.market || (month >= schedule.from.slice(0, 7) && month <= schedule.to.slice(0, 7));
+    note.textContent = 'Fed decisions and the jobs, inflation and GDP reports are on this calendar from ' + name(schedule.from) + ' to ' + name(schedule.to) +
+      ' only. This month shows the market days that follow a rule.';
   }
 
   function drawDay() {
@@ -353,7 +364,7 @@
 
   /* what to show: remembered per browser, since it is about this screen, not the calendar */
 
-  ['federal', 'observance', 'mine'].forEach(function (kind) {
+  ['federal', 'observance', 'market', 'mine'].forEach(function (kind) {
     const box = el('cal-show-' + kind);
     box.checked = show[kind];
     box.addEventListener('change', function () {

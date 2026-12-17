@@ -5,8 +5,8 @@
    2. Tokens    4. Layout    6. Account pages        8. Small screens
 
    Colour means one thing here: what kind of day something is (a federal
-   holiday, an observance, an event of yours). Everything else is ground,
-   panel and ink.
+   holiday, an observance, a stock market day, an event of yours).
+   Everything else is ground, panel and ink.
    ========================================================================== */
 
 /* 1. Fonts ------------------------------------------------------------------
@@ -40,6 +40,7 @@
 
   --federal:    #c8401f;
   --observance: #0b63a8;
+  --market:     #8b3a8f;
   --mine:       #0a7d5a;
   --problem:    #b4350f;   /* messages about something that went wrong */
   --focus:      #0b63a8;
@@ -59,6 +60,7 @@
 
     --federal:    #ff7350;
     --observance: #58b0f5;
+    --market:     #d389e0;
     --mine:       #3ccb9e;
     --problem:    #ff8a6b;
     --focus:      #58b0f5;
@@ -141,7 +143,7 @@ main { padding-bottom: 4rem; }
 }
 .lead { color: var(--muted); max-width: 34rem; }
 .aside { color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
-.foot { margin-top: 1.25rem; }
+.foot { margin-top: 1.25rem; max-width: 46rem; }
 
 .stage {
   display: grid; gap: 1.75rem 2.5rem;
@@ -217,6 +219,7 @@ a.btn { display: inline-block; text-decoration: none; }
 /* 7. Calendar: every class starts with cal- ------------------------------------- */
 .cal [data-kind="federal"] { --k: var(--federal); }
 .cal [data-kind="observance"] { --k: var(--observance); }
+.cal [data-kind="market"] { --k: var(--market); }
 .cal [data-kind="mine"] { --k: var(--mine); }
 @media (min-width: 56rem) {
   .cal.stage { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); gap: 1.75rem 2rem; align-items: start; }
@@ -259,6 +262,7 @@ a.btn { display: inline-block; text-decoration: none; }
 .cal-show label { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
 .cal-show input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--ink); }
 .cal-dot { width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--k); }
+.cal-coverage { margin-top: 0.75rem; max-width: 34rem; }
 
 .cal-day-list { display: grid; gap: 0.7rem; margin: 0.75rem 0 1rem; }
 .cal-day-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.05rem 0.75rem; padding-left: 0.7rem; border-left: 3px solid var(--k); }

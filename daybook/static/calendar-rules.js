@@ -17,7 +17,7 @@
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const SUN = 0, MON = 1, THU = 4, SAT = 6;
+  const SUN = 0, MON = 1, THU = 4, FRI = 5, SAT = 6;
 
   function two(n) { return String(n).padStart(2, '0'); }
   function key(year, month, day) { return year + '-' + two(month) + '-' + two(day); }
@@ -108,10 +108,130 @@
     { name: 'New Year’s Eve', on: function () { return [12, 31]; } },
   ];
 
+  /* -------------------------------------------------------------- stock market */
+
+  // Easter Sunday as [month, day], by the usual Gregorian reckoning. Good Friday is two days before it.
+  function easter(year) {
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return [Math.floor((h + l - 7 * m + 114) / 31), (h + l - 7 * m + 114) % 31 + 1];
+  }
+
+  // The holidays the New York Stock Exchange and Nasdaq close for. It is not the federal list:
+  // they trade on Columbus Day and Veterans Day, and close on Good Friday.
+  const MARKET_HOLIDAYS = ['New Year’s Day', 'Martin Luther King Jr. Day', 'Presidents’ Day', 'Good Friday', 'Memorial Day',
+    'Juneteenth', 'Independence Day', 'Labor Day', 'Thanksgiving', 'Christmas Day'];
+  const marketCache = {};
+
+  // The days of one year the stock market is closed for a holiday: { date, holiday, moved }.
+  function marketClosures(year) {
+    if (marketCache[year]) return marketCache[year];
+    const closed = [];
+    MARKET_HOLIDAYS.forEach(function (name) {
+      if (name === 'Juneteenth' && year < 2022) return;       // the exchanges first closed for it in 2022
+      let date;
+      if (name === 'Good Friday') { const sunday = easter(year); date = shift(key(year, sunday[0], sunday[1]), -2); }
+      else { const on = FEDERAL.filter(function (holiday) { return holiday.name === name; })[0].on(year); date = key(year, on[0], on[1]); }
+      const p = parseKey(date), falls = weekday(p.year, p.month, p.day);
+      if (falls === SAT) {
+        // Closed the Friday before. New Year's Day is the exception: when it falls on a
+        // Saturday the exchanges take no day off for it at all (2022 and 2028, for instance).
+        if (name !== 'New Year’s Day') closed.push({ date: shift(date, -1), holiday: name, moved: true });
+      } else if (falls === SUN) closed.push({ date: shift(date, 1), holiday: name, moved: true });
+      else closed.push({ date: date, holiday: name, moved: false });
+    });
+    marketCache[year] = closed;
+    return closed;
+  }
+
+  // Is the stock market open on this day? Weekends and the holidays above are the days it is not.
+  function marketOpen(k) {
+    const p = parseKey(k), falls = weekday(p.year, p.month, p.day);
+    if (falls === SAT || falls === SUN) return false;
+    return !marketClosures(p.year).some(function (closed) { return closed.date === k; });
+  }
+
+  // The days the market closes at 1 p.m. Eastern: { date, why }.
+  function marketEarlyCloses(year) {
+    const early = [], july4 = weekday(year, 7, 4), eve = weekday(year, 12, 24);
+    // July 3, when it and the Fourth are both ordinary weekdays.
+    if (july4 >= MON + 1 && july4 <= FRI) early.push({ date: key(year, 7, 3), why: 'the day before Independence Day' });
+    early.push({ date: key(year, 11, nthWeekday(year, 11, THU, 4) + 1), why: 'the day after Thanksgiving' });
+    // Christmas Eve, Monday to Thursday. On a Friday it is the day off for a Saturday Christmas instead.
+    if (eve >= MON && eve <= THU) early.push({ date: key(year, 12, 24), why: 'Christmas Eve' });
+    return early;
+  }
+
+  // The day a month's stock and index options expire: the third Friday, or the trading day
+  // before it when the market is closed that Friday. { date, moved, quarterly }.
+  function optionsExpiration(year, month) {
+    const third = key(year, month, nthWeekday(year, month, FRI, 3));
+    let date = third;
+    while (!marketOpen(date)) date = shift(date, -1);
+    return { date: date, moved: date !== third, quarterly: month % 3 === 0 };
+  }
+
+  // Days that follow no rule. Each is set by the agency that publishes it, about a year
+  // ahead, and can still change afterwards: a meeting is moved, a report is delayed. These
+  // were copied from the agencies' own pages on the day in `checked`. To add a year, add
+  // its dates below and move `to`.
+  //
+  //   Fed rate decisions    federalreserve.gov/monetarypolicy/fomccalendars.htm
+  //                         (the schedule as revised on November 12, 2026. The meeting of
+  //                         October 26-27, 2027 is on strategy and announces no decision,
+  //                         so it is not listed.)
+  //   Jobs and CPI reports  bls.gov/schedule/news_release/empsit.htm and cpi.htm
+  //   PCE and GDP reports   bea.gov/news/schedule
+  const EASTERN = ' Released at 8:30 a.m. Eastern.';
+  const SCHEDULE = {
+    from: '2027-01-01', to: '2027-12-31', checked: '2026-12-16',
+    days: [
+      { name: 'Fed rate decision',
+        note: 'The Federal Reserve announces its interest rate decision at 2 p.m. Eastern, at the end of a two-day meeting. The date is tentative until the meeting before it.',
+        dates: ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17'] },
+      { name: 'Jobs report',
+        note: 'The Employment Situation report for the month before.' + EASTERN,
+        dates: ['2027-01-08', '2027-02-05', '2027-03-05', '2027-04-02', '2027-05-07', '2027-06-04', '2027-07-02', '2027-08-06', '2027-09-03', '2027-10-08', '2027-11-05', '2027-12-03'] },
+      { name: 'CPI inflation report',
+        note: 'The Consumer Price Index for the month before.' + EASTERN,
+        dates: ['2027-01-13', '2027-02-11', '2027-03-10', '2027-04-13', '2027-05-12', '2027-06-10', '2027-07-14', '2027-08-11', '2027-09-14', '2027-10-14', '2027-11-10', '2027-12-10'] },
+      { name: 'PCE inflation report',
+        note: 'Personal Income and Outlays for the month before, with the price index the Federal Reserve sets its inflation goal by.' + EASTERN,
+        dates: ['2027-01-28', '2027-02-25', '2027-03-31', '2027-04-29', '2027-05-27', '2027-06-25', '2027-07-29', '2027-08-25', '2027-09-30', '2027-10-28', '2027-11-24', '2027-12-22'] },
+      { name: 'GDP, first estimate',
+        note: 'The first estimate of how much the economy grew in the quarter before.' + EASTERN,
+        dates: ['2027-01-28', '2027-04-29', '2027-07-29', '2027-10-28'] },
+    ],
+  };
+
+  // Every stock market day of one year: { date, name, kind: 'market', note }.
+  function marketDays(year) {
+    const days = [], EXCHANGES = 'The New York Stock Exchange and Nasdaq ';
+    function add(date, name, note) { days.push({ date: date, name: name, kind: 'market', note: note }); }
+    marketClosures(year).forEach(function (closed) {
+      add(closed.date, 'Markets closed', EXCHANGES + 'are closed for ' + closed.holiday + (closed.moved ? ', which falls on the weekend.' : '.'));
+    });
+    marketEarlyCloses(year).forEach(function (early) {
+      add(early.date, 'Markets close early', EXCHANGES + 'close at 1 p.m. Eastern, ' + early.why + '.');
+    });
+    for (let month = 1; month <= 12; month++) {
+      const expiry = optionsExpiration(year, month);
+      const moved = expiry.moved ? ' Moved to the day before, because the market is closed that Friday.' : '';
+      if (expiry.quarterly) add(expiry.date, 'Triple witching', 'Stock options, index options and index futures all expire on the same day, usually the third Friday of March, June, September and December. Trading is often heavier than usual.' + moved);
+      else add(expiry.date, 'Options expiration', 'The month’s stock and index options expire, usually on the third Friday.' + moved);
+    }
+    SCHEDULE.days.forEach(function (kind) {
+      kind.dates.forEach(function (date) { if (date.slice(0, 4) === String(year)) add(date, kind.name, kind.note); });
+    });
+    return days;
+  }
+
   const OBSERVED = 'The weekday most federal offices take off, because the holiday itself falls on a weekend.';
   const cache = {};
 
-  // Every federal holiday and observance of one year, in date order: { date, name, kind, note }.
+  // Every federal holiday, observance and stock market day of one year, in date order: { date, name, kind, note }.
   function usDays(year) {
     if (cache[year]) return cache[year];
     const days = [];
@@ -130,6 +250,7 @@
       const on = day.on(year);
       days.push({ date: key(year, on[0], on[1]), name: day.name, kind: 'observance', note: day.note || '' });
     });
+    marketDays(year).forEach(function (day) { days.push(day); });
     days.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     cache[year] = days;
     return days;
@@ -179,9 +300,9 @@
     return k === event.date;
   }
 
-  // Everything on one day, in the order it is shown: holidays, observances, then your events by time.
+  // Everything on one day, in the order it is shown: holidays, observances, market days, then your events by time.
   function itemsOn(k, events, show) {
-    show = show || { federal: true, observance: true, mine: true };
+    show = show || { federal: true, observance: true, market: true, mine: true };
     const items = [];
     usDays(Number(k.slice(0, 4))).forEach(function (day) {
       if (day.date === k && show[day.kind]) items.push({ kind: day.kind, title: day.name, note: day.note, time: '' });
@@ -259,7 +380,8 @@
   const api = {
     MONTHS: MONTHS, WEEKDAYS: WEEKDAYS, FEDERAL: FEDERAL, OBSERVANCES: OBSERVANCES, REPEATS: REPEATS, MAX_EVENTS: MAX_EVENTS,
     key: key, parseKey: parseKey, daysInMonth: daysInMonth, weekday: weekday, shift: shift, daysApart: daysApart, nthWeekday: nthWeekday,
-    monthGrid: monthGrid, usDays: usDays, validateEvent: validateEvent, cleanEvent: cleanEvent, occursOn: occursOn, itemsOn: itemsOn,
+    monthGrid: monthGrid, usDays: usDays, easter: easter, marketClosures: marketClosures, marketEarlyCloses: marketEarlyCloses, marketOpen: marketOpen,
+    optionsExpiration: optionsExpiration, marketDays: marketDays, SCHEDULE: SCHEDULE, validateEvent: validateEvent, cleanEvent: cleanEvent, occursOn: occursOn, itemsOn: itemsOn,
     upcoming: upcoming, toBackup: toBackup, parseBackup: parseBackup, toIcs: toIcs, fold: fold,
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }

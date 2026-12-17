@@ -2,9 +2,9 @@
 
 A calendar with accounts. Your events are kept on a server instead of in one browser, so the same calendar shows up wherever you sign in. Written in Python with Flask and SQLite.
 
-It is the back end for [the calendar on my website](https://uoyeesi.github.io/projects/calendar/index.html), which works the United States holidays out by rule and keeps your own events in the browser. Daybook is the same calendar with the events moved to a server.
+It is the back end for [the calendar on my website](https://uoyeesi.github.io/projects/calendar/index.html), which works United States holidays and stock market days out by rule and keeps your own events in the browser. Daybook is the same calendar with the events moved to a server.
 
-![The calendar for December 2026, signed in as kevin, with a few events, the federal holidays and a list of what is coming up.](docs/calendar.png)
+![The calendar for December 2026, signed in as kevin, with a few events, the federal holidays, the stock market days and a list of what is coming up.](docs/calendar.png)
 
 ## Where it stands
 
@@ -18,6 +18,7 @@ That matters for what it can do today. Two browsers on one computer share a cale
 - **Your events on the server.** Add, change and delete them from the calendar page. Each one can repeat every week, month or year.
 - **Two devices, one calendar.** A change made on one device shows on the other the next time its page is looked at.
 - **No silent overwrites.** If two devices change the same event, the second one is told and shown the first one's change. Nothing is lost without someone choosing.
+- **Holidays and market days.** Federal holidays, common observances, and the days the stock market is closed, closes early or has options expiring, all worked out by rule. For 2027 it also has the Federal Reserve's rate decisions and the jobs, CPI, PCE and first GDP reports, from the published schedules.
 - **Moving in and out.** Load a backup file from the browser-only calendar to bring its events over. Save one to keep a copy. Export an .ics file for Outlook, Google Calendar or Apple Calendar.
 
 ## Run it
@@ -76,7 +77,7 @@ The Python tests need nothing beyond Flask. The second command needs [Node](http
 | `tests/test_events_api.py` | The API: adding, changing, two devices in conflict, one person never reaching another's events, backup files. |
 | `tests/test_pages.py` | The pages, and the headers every answer carries. |
 | `tests/test_same_rules.py` | The page and the server check an event in two languages. This runs both on the same events and compares the answers word for word. Skipped where Node is not installed. |
-| `tests/js/test_calendar_rules.js` | The dates. Federal holidays against the published federal schedules, and every year from 2021 to 2100 for the rules that must always hold. |
+| `tests/js/test_calendar_rules.js` | The dates. Federal holidays against the published federal schedules, stock market days against the exchange's own calendar, and every year from 2021 to 2100 for the rules that must always hold. |
 
 Each Python test starts the real app on an empty, throwaway database and talks to it the way a browser would. The same tests run on every push, in GitHub Actions.
 
@@ -134,7 +135,9 @@ With registration closed, an account can still be made from the command line:
 - **The lock after five wrong tries is per name.** Someone who knows your name can keep it locked by guessing wrong on purpose. The other choice, no lock, lets them guess without limit.
 - **Changes need the server.** If it cannot be reached, the page says so and keeps what you typed. It does not queue changes for later.
 - **Another device's change appears when the page is next looked at,** not the instant it happens.
-- **United States holidays only, for 2021 to 2100.** Holidays that follow the moon, such as Easter, are not worked out.
+- **United States holidays only, for 2021 to 2100.** Holidays that follow the moon, such as Easter, are not shown.
+- **The Fed and report dates are a list, and lists go stale.** They are loaded for 2027, as the Federal Reserve, the Bureau of Labor Statistics and the Bureau of Economic Analysis published them on December 16, 2026, and any of them can change after that. A later year has to be added by hand, in `SCHEDULE` in `daybook/static/calendar-rules.js`. Until it is, the calendar says when a month lies outside what is loaded.
+- **Not every market day can be on a calendar.** Company earnings are not, because each company sets and moves its own dates. Nor are closures nobody planned, such as a day of mourning. It shows when things happen, not what to do about them.
 - **Nobody else has reviewed its security.** The checks above are tested, but that is not the same as an independent review.
 
 ## Before putting it online

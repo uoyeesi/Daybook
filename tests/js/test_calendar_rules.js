@@ -150,14 +150,14 @@ ok('repeats: weekly, monthly (the 31st skips short months), yearly (February 29 
 });
 ok('a day’s items come in order and respect what is switched on', () => {
   const events = [ev({ id: 'b', title: 'Dinner', date: '2027-12-24', time: '18:30' }), ev({ id: 'c', title: 'Airport run', date: '2027-12-24', time: '07:15' }), ev({ id: 'd', title: 'Day off', date: '2027-12-24' }), ev({ id: 'e', title: 'Elsewhere', date: '2027-12-23' })];
-  assert.deepStrictEqual(C.itemsOn('2027-12-24', events).map(i => i.title), ['Christmas Day (observed)', 'Christmas Eve', 'Day off', 'Airport run', 'Dinner']);
+  assert.deepStrictEqual(C.itemsOn('2027-12-24', events).map(i => i.title), ['Christmas Day (observed)', 'Christmas Eve', 'Markets closed', 'Day off', 'Airport run', 'Dinner']);
   assert.deepStrictEqual(C.itemsOn('2027-12-24', events, { federal: false, observance: true, mine: false }).map(i => i.title), ['Christmas Eve']);
   assert.deepStrictEqual(C.itemsOn('2027-12-26', events).map(i => i.title), []);
   assert.deepStrictEqual(C.itemsOn('2027-12-31', []).map(i => i.title), ['New Year’s Day (observed)', 'New Year’s Eve']);
 });
 ok('coming up: starts today, crosses the year end, stops at the limit', () => {
   const list = C.upcoming('2027-12-24', [ev({ id: 'z', title: 'Trip', date: '2027-12-28' })], undefined, 7);
-  assert.deepStrictEqual(list.map(i => i.date + ' ' + i.title), ['2027-12-24 Christmas Day (observed)', '2027-12-24 Christmas Eve', '2027-12-25 Christmas Day', '2027-12-28 Trip', '2027-12-31 New Year’s Day (observed)', '2027-12-31 New Year’s Eve', '2028-01-01 New Year’s Day']);
+  assert.deepStrictEqual(list.map(i => i.date + ' ' + i.title), ['2027-12-24 Christmas Day (observed)', '2027-12-24 Christmas Eve', '2027-12-24 Markets closed', '2027-12-25 Christmas Day', '2027-12-28 Trip', '2027-12-31 New Year’s Day (observed)', '2027-12-31 New Year’s Eve']);
   assert.strictEqual(C.upcoming('2027-01-01', [], { federal: false, observance: false, mine: true }, 5).length, 0);
   assert.strictEqual(C.upcoming('2027-01-02', [ev({ repeat: 'weekly', date: '2026-01-01' })], { federal: false, observance: false, mine: true }, 3).map(i => i.date).join(), '2027-01-07,2027-01-14,2027-01-21');
 });
@@ -189,6 +189,109 @@ ok('.ics export: structure, all-day and timed events, repeats, escaping, folding
   assert.ok(unfolded.includes('DTSTART:20271231T190500\r\nDURATION:PT1H\r\nRRULE:FREQ=YEARLY\r\nSUMMARY:Dinner\\; with\\, friends \\\\ family\r\nDESCRIPTION:Bring:\\nwine'));
   assert.ok(unfolded.includes('DTSTART;VALUE=DATE:20280229\r\nDTEND;VALUE=DATE:20280301\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:Ünïcödé long long'));
   assert.strictEqual(C.toIcs([], '20261212T000000Z'), 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Daybook//Calendar//EN\r\nCALSCALE:GREGORIAN\r\nEND:VCALENDAR\r\n');
+});
+
+console.log('stock market days');
+const closed = year => C.marketClosures(year).map(c => c.date.slice(5)).join(' ');
+const early = year => C.marketEarlyCloses(year).map(c => c.date.slice(5)).join(' ');
+const expiries = year => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => C.optionsExpiration(year, m).date.slice(5)).join(' ');
+const market = (year, name) => C.usDays(year).filter(d => d.kind === 'market' && d.name === name).map(d => d.date);
+ok('Easter Sunday, and so Good Friday', () => {
+  const want = { 2021: '04-04', 2022: '04-17', 2023: '04-09', 2024: '03-31', 2025: '04-20', 2026: '04-05', 2027: '03-28', 2028: '04-16', 2038: '04-25', 2100: '03-28' };
+  for (const y in want) assert.strictEqual(C.key(+y, ...C.easter(+y)), y + '-' + want[y]);
+  for (let y = 2021; y <= 2100; y++) {
+    const [m, d] = C.easter(y);
+    assert.strictEqual(C.weekday(y, m, d), 0, 'Easter ' + y + ' must be a Sunday');
+    assert.ok(C.key(y, m, d) >= y + '-03-22' && C.key(y, m, d) <= y + '-04-25', 'Easter ' + y + ' out of range');
+  }
+});
+ok('closed days 2026 to 2028, as the New York Stock Exchange publishes them', () => {
+  assert.strictEqual(closed(2026), '01-01 01-19 02-16 04-03 05-25 06-19 07-03 09-07 11-26 12-25');
+  assert.strictEqual(closed(2027), '01-01 01-18 02-15 03-26 05-31 06-18 07-05 09-06 11-25 12-24');
+  assert.strictEqual(closed(2028), '01-17 02-21 04-14 05-29 06-19 07-04 09-04 11-23 12-25');
+});
+ok('closed days 2021 to 2025, as they were (Juneteenth from 2022; no day off for a Saturday New Year’s Day)', () => {
+  assert.strictEqual(closed(2021), '01-01 01-18 02-15 04-02 05-31 07-05 09-06 11-25 12-24');
+  assert.strictEqual(closed(2022), '01-17 02-21 04-15 05-30 06-20 07-04 09-05 11-24 12-26');
+  assert.strictEqual(closed(2023), '01-02 01-16 02-20 04-07 05-29 06-19 07-04 09-04 11-23 12-25');
+  assert.strictEqual(closed(2024), '01-01 01-15 02-19 03-29 05-27 06-19 07-04 09-02 11-28 12-25');
+  assert.strictEqual(closed(2025), '01-01 01-20 02-17 04-18 05-26 06-19 07-04 09-01 11-27 12-25');
+});
+ok('every year: closed days are weekdays in that year, nine or ten of them, and never Columbus Day or Veterans Day', () => {
+  for (let y = 2021; y <= 2100; y++) {
+    const days = C.marketClosures(y);
+    assert.ok(days.length === 10 || days.length === 9, y + ' has ' + days.length);
+    assert.strictEqual(days.length === 9, y === 2021 || C.weekday(y, 1, 1) === 6, 'nine only in 2021, or when New Year’s Day is a Saturday: ' + y);
+    for (const day of days) {
+      const p = C.parseKey(day.date), w = C.weekday(p.year, p.month, p.day);
+      assert.ok(p.year === y && w >= 1 && w <= 5, day.holiday + ' ' + day.date);
+      assert.strictEqual(C.marketOpen(day.date), false);
+    }
+    const columbus = C.usDays(y).filter(d => d.name === 'Columbus Day')[0].date;
+    assert.strictEqual(C.marketOpen(columbus), true, 'the market trades on Columbus Day ' + y);
+  }
+  assert.strictEqual(C.marketOpen('2027-11-11'), true);    // Veterans Day, a Thursday
+  assert.strictEqual(C.marketOpen('2027-11-13'), false);   // a Saturday
+});
+ok('early closes: the day after Thanksgiving, Christmas Eve on Monday to Thursday, July 3 before a weekday Fourth', () => {
+  const want = { 2021: '11-26', 2022: '11-25', 2023: '07-03 11-24', 2024: '07-03 11-29 12-24', 2025: '07-03 11-28 12-24', 2026: '11-27 12-24', 2027: '11-26', 2028: '07-03 11-24' };
+  for (const y in want) assert.strictEqual(early(+y), want[y], y);
+  for (let y = 2021; y <= 2100; y++) for (const day of C.marketEarlyCloses(y)) assert.strictEqual(C.marketOpen(day.date), true, 'an early close is a trading day: ' + day.date);
+});
+ok('options expire on the third Friday, or the Thursday before when the market is closed', () => {
+  assert.strictEqual(expiries(2026), '01-16 02-20 03-20 04-17 05-15 06-18 07-17 08-21 09-18 10-16 11-20 12-18');   // June 19 is Juneteenth
+  assert.strictEqual(expiries(2027), '01-15 02-19 03-19 04-16 05-21 06-17 07-16 08-20 09-17 10-15 11-19 12-17');   // June 18 is Juneteenth observed
+  assert.strictEqual(C.optionsExpiration(2025, 4).date, '2025-04-17');                                              // April 18 was Good Friday
+  assert.deepStrictEqual(C.optionsExpiration(2027, 6), { date: '2027-06-17', moved: true, quarterly: true });
+  assert.deepStrictEqual(C.optionsExpiration(2027, 5), { date: '2027-05-21', moved: false, quarterly: false });
+  assert.deepStrictEqual(market(2027, 'Triple witching'), ['2027-03-19', '2027-06-17', '2027-09-17', '2027-12-17']);
+  for (let y = 2021; y <= 2100; y++) {
+    assert.strictEqual(market(y, 'Triple witching').length, 4);
+    assert.strictEqual(market(y, 'Options expiration').length, 8);
+    for (let m = 1; m <= 12; m++) {
+      const e = C.optionsExpiration(y, m), p = C.parseKey(e.date), w = C.weekday(p.year, p.month, p.day);
+      assert.ok(C.marketOpen(e.date) && p.month === m && p.day >= 14 && p.day <= 21, e.date);
+      assert.strictEqual(w, e.moved ? 4 : 5, e.date);
+    }
+  }
+});
+ok('the published schedules for 2027: the right number of each, all on trading days', () => {
+  const S = C.SCHEDULE, count = name => S.days.filter(d => d.name === name)[0].dates.length;
+  assert.deepStrictEqual([S.from, S.to], ['2027-01-01', '2027-12-31']);
+  assert.ok(C.parseKey(S.checked));
+  assert.deepStrictEqual(S.days.map(d => d.name), ['Fed rate decision', 'Jobs report', 'CPI inflation report', 'PCE inflation report', 'GDP, first estimate']);
+  assert.deepStrictEqual([count('Fed rate decision'), count('Jobs report'), count('CPI inflation report'), count('PCE inflation report'), count('GDP, first estimate')], [7, 12, 12, 12, 4]);
+  for (const kind of S.days) {
+    assert.deepStrictEqual(kind.dates, kind.dates.slice().sort(), kind.name + ' is in date order');
+    assert.strictEqual(new Set(kind.dates).size, kind.dates.length, kind.name + ' has no date twice');
+    for (const date of kind.dates) {
+      assert.ok(C.parseKey(date) && date >= S.from && date <= S.to, kind.name + ' ' + date);
+      assert.strictEqual(C.marketOpen(date), true, kind.name + ' on a day the market is closed: ' + date);
+    }
+    if (kind.dates.length === 12) assert.deepStrictEqual(kind.dates.map(d => d.slice(5, 7)), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'], kind.name + ': one a month');
+  }
+  const weekdayOf = date => { const p = C.parseKey(date); return C.weekday(p.year, p.month, p.day); };
+  assert.ok(S.days[0].dates.every(d => weekdayOf(d) === 3), 'Fed decisions come on a Wednesday');
+  assert.ok(S.days[1].dates.every(d => weekdayOf(d) === 5), 'the jobs report comes on a Friday');
+  assert.ok(S.days[4].dates.every(d => S.days[3].dates.includes(d)), 'in 2027 each first GDP estimate comes with a PCE report');
+});
+ok('they are on the calendar for 2027 and no other year', () => {
+  assert.deepStrictEqual(market(2027, 'Fed rate decision'), ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17']);
+  assert.deepStrictEqual(market(2027, 'Jobs report').slice(0, 3), ['2027-01-08', '2027-02-05', '2027-03-05']);
+  assert.deepStrictEqual(market(2027, 'CPI inflation report').slice(-2), ['2027-11-10', '2027-12-10']);
+  for (const year of [2026, 2028, 2050]) for (const kind of C.SCHEDULE.days) assert.deepStrictEqual(market(year, kind.name), [], kind.name + ' ' + year);
+  assert.strictEqual(market(2028, 'Markets closed').length, 9);
+});
+ok('a day’s market items sit after the holidays and before your own events, and can be switched off', () => {
+  const mine = [C.cleanEvent({ id: 'm1', title: 'Lunch', date: '2027-01-28', time: '12:00' })];
+  assert.deepStrictEqual(C.itemsOn('2027-01-28', mine).map(i => i.kind + ':' + i.title), ['market:PCE inflation report', 'market:GDP, first estimate', 'mine:Lunch']);
+  assert.deepStrictEqual(C.itemsOn('2027-01-28', mine, { federal: true, observance: true, market: false, mine: true }).map(i => i.title), ['Lunch']);
+  assert.deepStrictEqual(C.itemsOn('2027-11-26', []).map(i => i.kind + ':' + i.title), ['observance:Black Friday', 'market:Markets close early']);
+  assert.deepStrictEqual(C.itemsOn('2027-03-26', []).map(i => i.title), ['Markets closed']);
+  assert.match(C.itemsOn('2027-03-26', [])[0].note, /closed for Good Friday\.$/);
+  assert.match(C.itemsOn('2027-06-18', []).filter(i => i.kind === 'market')[0].note, /closed for Juneteenth, which falls on the weekend\.$/);
+  assert.match(C.itemsOn('2027-06-17', [])[0].note, /Moved to the day before/);
+  for (const day of C.usDays(2027)) if (day.kind === 'market') assert.ok(day.note.length > 20 && /\.$/.test(day.note), day.name);
 });
 
 console.log('\n' + passed + ' passed, ' + problems.length + ' failed');
