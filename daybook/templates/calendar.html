@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+{% block head %}
+  <script src="{{ url_for('static', filename='calendar-rules.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='calendar-page.js') }}" defer></script>
+{% endblock %}
+{% block main %}
+<h1 class="visually-hidden">Calendar</h1>
+
+<div class="stage cal" id="cal"
+     data-events="{{ url_for('events.list_events') }}"
+     data-import="{{ url_for('events.import_events') }}"
+     data-sign-in="{{ url_for('accounts.sign_in') }}"
+     data-first-year="{{ first_year }}" data-last-year="{{ last_year }}">
+  <div class="stage-main">
+    <div class="cal-head">
+      <h2 id="cal-title" aria-live="polite"></h2>
+      <div class="controls">
+        <button class="btn btn-quiet" id="cal-prev" type="button" aria-label="Previous month">←</button>
+        <button class="btn btn-quiet" id="cal-today" type="button">Today</button>
+        <button class="btn btn-quiet" id="cal-next" type="button" aria-label="Next month">→</button>
+      </div>
+    </div>
+    <table class="cal-grid" id="cal-grid" aria-labelledby="cal-title">
+      <thead>
+        <tr>
+          <th scope="col" abbr="Sunday">Sun</th>
+          <th scope="col" abbr="Monday">Mon</th>
+          <th scope="col" abbr="Tuesday">Tue</th>
+          <th scope="col" abbr="Wednesday">Wed</th>
+          <th scope="col" abbr="Thursday">Thu</th>
+          <th scope="col" abbr="Friday">Fri</th>
+          <th scope="col" abbr="Saturday">Sat</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="cal-show" role="group" aria-label="Show on the calendar">
+      <label><input type="checkbox" id="cal-show-federal" checked><span class="cal-dot" data-kind="federal"></span>Federal holidays</label>
+      <label><input type="checkbox" id="cal-show-observance" checked><span class="cal-dot" data-kind="observance"></span>Observances</label>
+      <label><input type="checkbox" id="cal-show-mine" checked><span class="cal-dot" data-kind="mine"></span>My events</label>
+    </div>
+  </div>
+
+  <div class="stage-side">
+    <noscript><p class="problem">This calendar needs JavaScript to run.</p></noscript>
+    <section aria-labelledby="cal-day-title">
+      <h2 class="side-title" id="cal-day-title"></h2>
+      <ul class="cal-day-list" id="cal-day-list"></ul>
+      <button class="btn" id="cal-add" type="button">Add an event</button>
+      <form class="cal-form" id="cal-form" novalidate hidden>
+        <h3 id="cal-form-title">Add an event</h3>
+        <div class="field">
+          <label for="cal-f-title">What</label>
+          <input id="cal-f-title" name="title" type="text" maxlength="80" autocomplete="off">
+          <p class="cal-error" id="cal-f-title-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="cal-f-date">Date</label>
+          <input id="cal-f-date" name="date" type="date" min="{{ first_year }}-01-01" max="{{ last_year }}-12-31">
+          <p class="cal-error" id="cal-f-date-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="cal-f-time">Time (optional)</label>
+          <input id="cal-f-time" name="time" type="time">
+          <p class="cal-error" id="cal-f-time-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="cal-f-repeat">Repeats</label>
+          <select id="cal-f-repeat" name="repeat">
+            <option value="none">Does not repeat</option>
+            <option value="weekly">Every week</option>
+            <option value="monthly">Every month</option>
+            <option value="yearly">Every year</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cal-f-notes">Notes (optional)</label>
+          <textarea id="cal-f-notes" name="notes" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="controls">
+          <button class="btn" id="cal-save" type="submit">Save</button>
+          <button class="btn btn-quiet" id="cal-cancel" type="button">Cancel</button>
+          <button class="btn btn-quiet" id="cal-delete" type="button" hidden>Delete</button>
+        </div>
+      </form>
+      <p class="cal-status" id="cal-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section aria-labelledby="cal-up-title">
+      <h2 class="side-title" id="cal-up-title">Coming up</h2>
+      <ol class="cal-upcoming" id="cal-upcoming"></ol>
+    </section>
+
+    <section aria-labelledby="cal-keep-title">
+      <h2 class="side-title" id="cal-keep-title">Keep or move your events</h2>
+      <div class="controls cal-keep">
+        <button class="btn btn-quiet" id="cal-backup" type="button">Save a backup file</button>
+        <label class="btn btn-quiet cal-file">Load a backup file<input id="cal-restore" type="file" accept="application/json,.json"></label>
+        <button class="btn btn-quiet" id="cal-ics" type="button">Export as .ics</button>
+      </div>
+      <p class="aside">A backup file keeps a copy of your events, or brings them in from a calendar that saved in the browser. An .ics file takes them to Outlook, Google Calendar or Apple Calendar.</p>
+      <p class="aside" id="cal-synced"></p>
+    </section>
+  </div>
+</div>
+
+<p class="aside foot">Holidays are worked out by rule for {{ first_year }} to {{ last_year }}. The days the clocks change follow the law as it stood in 2026.</p>
+{% endblock %}

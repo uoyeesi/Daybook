@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ message }}{% endblock %}
+{% block main %}
+<div class="entry">
+  <h1>{{ message }}</h1>
+  {% if code == 404 %}<p class="lead">The address may be mistyped, or the page may have moved.</p>{% endif %}
+  <div class="controls">
+    <a class="btn" href="{{ url_for('pages.calendar') }}">Go to the calendar</a>
+  </div>
+</div>
+{% endblock %}

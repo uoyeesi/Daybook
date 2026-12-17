@@ -1,0 +1,11 @@
+# The database and the key that signs cookies live here. Never commit them.
+instance/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Local settings
+.env

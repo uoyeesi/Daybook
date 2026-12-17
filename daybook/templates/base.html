@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Daybook</title>
+  {# The calendar page reads this and sends it back with every change. See security.py. #}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#e7ecef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1a24" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <div class="bar-in wrap">
+      <a class="name" href="{{ url_for('pages.calendar') }}">Daybook</a>
+      {% if current_user %}
+      <nav class="bar-nav" aria-label="Your account">
+        <span class="who">Signed in as <strong>{{ current_user.username }}</strong></span>
+        <a href="{{ url_for('accounts.account') }}">Account</a>
+        <form method="post" action="{{ url_for('accounts.sign_out') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="plain" type="submit">Sign out</button>
+        </form>
+      </nav>
+      {% endif %}
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    {% for message in get_flashed_messages() %}
+    <p class="notice" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block main %}{% endblock %}
+  </main>
+</body>
+</html>

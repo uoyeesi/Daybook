@@ -1,0 +1,310 @@
+/* ==========================================================================
+   Daybook
+   --------------------------------------------------------------------------
+   1. Fonts     3. Base      5. Buttons and fields   7. Calendar
+   2. Tokens    4. Layout    6. Account pages        8. Small screens
+
+   Colour means one thing here: what kind of day something is (a federal
+   holiday, an observance, an event of yours). Everything else is ground,
+   panel and ink.
+   ========================================================================== */
+
+/* 1. Fonts ------------------------------------------------------------------
+   Fira Sans, kept with the app (SIL Open Font License, see fonts/OFL.txt). */
+@font-face {
+  font-family: "Fira Sans";
+  src: url("fonts/FiraSans-Regular.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Fira Sans";
+  src: url("fonts/FiraSans-Medium.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Fira Sans";
+  src: url("fonts/FiraSans-Bold.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+/* 2. Tokens ----------------------------------------------------------------- */
+:root {
+  color-scheme: light dark;
+
+  --ground: #e7ecef;   /* page */
+  --plate:  #ffffff;   /* the marker beside the name */
+  --panel:  #ffffff;   /* the calendar and the forms */
+  --ink:    #0e1216;   /* text and outlines */
+  --muted:  #4a5560;   /* secondary text */
+  --rule:   #c3ccd3;   /* hairlines */
+
+  --federal:    #c8401f;
+  --observance: #0b63a8;
+  --mine:       #0a7d5a;
+  --problem:    #b4350f;   /* messages about something that went wrong */
+  --focus:      #0b63a8;
+
+  --font: "Fira Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0f1a24;
+    --plate:  #f2f6f8;
+    --panel:  #17242f;
+    --ink:    #eaf0f4;
+    --muted:  #9fb0be;
+    --rule:   #2c3b49;
+
+    --federal:    #ff7350;
+    --observance: #58b0f5;
+    --mine:       #3ccb9e;
+    --problem:    #ff8a6b;
+    --focus:      #58b0f5;
+  }
+}
+
+/* 3. Base ------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+[hidden] { display: none !important; }      /* a hidden element stays hidden, whatever its class says about display */
+
+a { color: inherit; text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 0.16em; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+
+.skip {
+  position: absolute; left: var(--gutter); top: 0.5rem; z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: var(--ink); color: var(--ground);
+  font-weight: 500; text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* text for screen readers only */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* 4. Layout ----------------------------------------------------------------- */
+.wrap { width: min(100% - 2 * var(--gutter), 70rem); margin-inline: auto; }
+
+.bar { border-bottom: 1px solid var(--rule); }
+.bar-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1.5rem; padding-block: 0.9rem; }
+.name {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; text-decoration: none;
+}
+/* the round marker beside the name */
+.name::before {
+  content: ""; width: 0.9rem; height: 0.9rem; flex: none;
+  border: 0.2rem solid var(--ink); border-radius: 50%; background: var(--plate);
+}
+.bar-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; font-size: 1rem; font-weight: 500; }
+.bar-nav form { margin: 0; }
+.who { color: var(--muted); font-weight: 400; }
+.who strong { color: var(--ink); font-weight: 500; }
+/* a button that reads as a link: signing out changes something, so it is a form, not a link */
+.plain {
+  appearance: none; margin: 0; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-decoration: underline;
+  text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; cursor: pointer;
+}
+.plain:hover { text-decoration-thickness: 0.16em; }
+
+main { padding-bottom: 4rem; }
+
+.notice {
+  margin-top: 1.25rem; padding: 0.7rem 1rem;
+  border-left: 4px solid var(--ink); background: var(--panel);
+  font-weight: 500;
+}
+.lead { color: var(--muted); max-width: 34rem; }
+.aside { color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
+.foot { margin-top: 1.25rem; }
+
+.stage {
+  display: grid; gap: 1.75rem 2.5rem;
+  margin-top: clamp(1.25rem, 3vw, 2rem);
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--panel);
+  border: 2px solid var(--ink); border-radius: 6px;
+}
+.stage-main { min-width: 0; }
+.stage-side { display: grid; gap: 1.5rem; align-content: start; min-width: 0; }
+.side-title { font-size: 1.125rem; }
+
+/* 5. Buttons and fields ------------------------------------------------------- */
+.controls { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.btn {
+  appearance: none; margin: 0;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--ink); border-radius: 4px;
+  background: var(--ink); color: var(--ground);
+  font: 500 1rem/1.1 var(--font);
+  cursor: pointer;
+}
+a.btn { display: inline-block; text-decoration: none; }
+.btn:hover { background: color-mix(in srgb, var(--ink) 82%, var(--ground)); }
+.btn-quiet { background: transparent; color: var(--ink); }
+.btn-quiet:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.btn-danger { border-color: var(--problem); background: transparent; color: var(--problem); }
+.btn-danger:hover { background: color-mix(in srgb, var(--problem) 12%, transparent); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.field { display: grid; gap: 0.35rem; }
+.field label { font-weight: 500; font-size: 0.9375rem; }
+.field select, .field input, .field textarea {
+  width: 100%; padding: 0.65rem 0.75rem;
+  border: 2px solid var(--ink); border-radius: 4px;
+  background: var(--panel); color: var(--ink);
+  font: 400 1.0625rem/1.2 var(--font);
+}
+.field textarea { line-height: 1.4; resize: vertical; }
+.field [aria-invalid="true"] { border-color: var(--problem); }
+.hint { color: var(--muted); font-size: 0.875rem; line-height: 1.4; }
+.field-problem, .problem { color: var(--problem); font-weight: 500; font-size: 0.9375rem; line-height: 1.4; }
+.problem { padding: 0.6rem 0.85rem; border-left: 4px solid var(--problem); background: color-mix(in srgb, var(--problem) 10%, transparent); }
+
+/* 6. Account pages -------------------------------------------------------------
+   Signing in, creating an account, and the account page itself. */
+.entry {
+  display: grid; gap: 1rem;
+  max-width: 27rem;
+  margin-top: clamp(1.5rem, 5vw, 3.5rem);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  background: var(--panel);
+  border: 2px solid var(--ink); border-radius: 6px;
+}
+.entry h1 { font-size: 2rem; letter-spacing: -0.015em; }
+.entry-form { display: grid; gap: 1rem; margin-top: 0.25rem; }
+
+.page-head { display: grid; gap: 0.5rem; padding-top: clamp(1.5rem, 4vw, 2.5rem); }
+.page-head h1 { font-size: clamp(2rem, 1.5rem + 2.4vw, 2.75rem); letter-spacing: -0.02em; }
+.page-head strong, .entry strong { color: var(--ink); font-weight: 500; }
+
+.part {
+  display: grid; gap: 1rem 3rem;
+  margin-top: 2.5rem; padding-top: 1.25rem;
+  border-top: 2px solid var(--ink);
+}
+.part h2 { font-size: 1.375rem; }
+.part-form { display: grid; gap: 1rem; max-width: 27rem; }
+@media (min-width: 52rem) {
+  .part { grid-template-columns: 4fr 8fr; }
+}
+
+/* 7. Calendar: every class starts with cal- ------------------------------------- */
+.cal [data-kind="federal"] { --k: var(--federal); }
+.cal [data-kind="observance"] { --k: var(--observance); }
+.cal [data-kind="mine"] { --k: var(--mine); }
+@media (min-width: 56rem) {
+  .cal.stage { grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); gap: 1.75rem 2rem; align-items: start; }
+}
+.cal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; }
+.cal-head h2 { font-size: 1.625rem; }
+.cal-head .btn { padding: 0.55rem 0.8rem; }
+.cal-grid { width: 100%; margin-top: 1rem; border-collapse: collapse; table-layout: fixed; }
+.cal-grid th { padding: 0 0 0.4rem 0.45rem; color: var(--muted); font-weight: 500; font-size: 0.875rem; text-align: left; }
+.cal-grid td { padding: 0; border: 1px solid var(--rule); vertical-align: top; }
+.cal-day {
+  display: block; width: 100%; min-height: 5.75rem;
+  padding: 0.3rem 0.25rem 0.4rem;
+  border: 0; border-radius: 0; background: none;
+  color: var(--ink); font: inherit; text-align: left;
+  cursor: pointer;
+}
+.cal-day:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.cal-day.is-out { color: var(--muted); }
+.cal-day.is-out .cal-chip { opacity: 0.55; }
+.cal-day:disabled { opacity: 0.35; cursor: default; }
+.cal-day.is-selected { box-shadow: inset 0 0 0 2px var(--ink); }
+.cal-day:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.cal-num {
+  display: inline-grid; place-items: center;
+  min-width: 1.6rem; height: 1.6rem;
+  font-weight: 500; font-size: 0.9375rem; line-height: 1; font-feature-settings: "tnum";
+}
+.cal-day.is-today .cal-num { border-radius: 50%; background: var(--ink); color: var(--panel); font-weight: 700; }
+.cal-chips { display: grid; gap: 2px; margin-top: 0.15rem; }
+.cal-chip {
+  display: block; padding: 0 0.2rem;
+  border-left: 3px solid var(--k); border-radius: 2px;
+  background: color-mix(in srgb, var(--k) 13%, transparent);
+  font-size: 0.75rem; line-height: 1.5;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-more { padding-left: 0.3rem; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
+.cal-show { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 1rem; font-size: 0.9375rem; }
+.cal-show label { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+.cal-show input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--ink); }
+.cal-dot { width: 0.7rem; height: 0.7rem; border-radius: 2px; background: var(--k); }
+
+.cal-day-list { display: grid; gap: 0.7rem; margin: 0.75rem 0 1rem; }
+.cal-day-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.05rem 0.75rem; padding-left: 0.7rem; border-left: 3px solid var(--k); }
+.cal-day-list .cal-empty { padding-left: 0; border-left: 0; color: var(--muted); }
+.cal-item-title { font-weight: 500; overflow-wrap: anywhere; }
+.cal-item-meta { grid-column: 1; color: var(--muted); font-size: 0.875rem; line-height: 1.4; }
+.cal-item-note { grid-column: 1 / -1; margin-top: 0.15rem; color: var(--muted); font-size: 0.9375rem; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.cal-edit {
+  grid-row: 1; grid-column: 2; align-self: start;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--ink); border-radius: 4px; background: none;
+  color: var(--ink); font: 500 0.8125rem/1.4 var(--font);
+  cursor: pointer;
+}
+.cal-edit:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.cal-form { display: grid; gap: 0.85rem; padding: 1rem; border: 1px solid var(--rule); border-radius: 5px; }
+.cal-form h3 { font-size: 1.125rem; }
+.cal-error { color: var(--problem); font-weight: 500; font-size: 0.9375rem; line-height: 1.4; }
+.cal-status { margin-top: 0.75rem; font-weight: 500; font-size: 0.9375rem; line-height: 1.4; }
+.cal-status:empty, #cal-synced:empty { display: none; }
+.cal-upcoming { display: grid; gap: 0.35rem; margin-top: 0.6rem; }
+.cal-upcoming button {
+  display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 0.6rem; width: 100%;
+  padding: 0.2rem 0 0.2rem 0.7rem;
+  border: 0; border-left: 3px solid var(--k); background: none;
+  color: var(--ink); font: inherit; font-size: 0.9375rem; line-height: 1.4; text-align: left;
+  cursor: pointer;
+}
+.cal-upcoming button:hover .cal-up-title { text-decoration: underline; }
+.cal-up-date { color: var(--muted); font-feature-settings: "tnum"; }
+.cal-upcoming .cal-empty { color: var(--muted); font-size: 0.9375rem; }
+.cal-keep { margin: 0.6rem 0 0.75rem; }
+.cal-keep .btn { padding: 0.55rem 0.8rem; font-size: 0.9375rem; }
+.cal-keep ~ .aside + .aside { margin-top: 0.5rem; }
+.cal-file { position: relative; display: inline-block; cursor: pointer; }
+.cal-file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cal-file:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* 8. Small screens -------------------------------------------------------------- */
+@media (max-width: 34rem) {
+  .who { display: none; }
+  .cal-grid th { padding-left: 0.2rem; font-size: 0.75rem; }
+  .cal-day { min-height: 3.5rem; padding: 0.2rem; }
+  .cal-num { min-width: 1.45rem; height: 1.45rem; font-size: 0.875rem; }
+  /* no room for words in a day: each thing on it becomes a dot of its colour */
+  .cal-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 0.3rem; padding-left: 0.3rem; }
+  .cal-chip { width: 0.45rem; height: 0.45rem; padding: 0; border: 0; border-radius: 50%; background: var(--k); font-size: 0; }
+  .cal-more { display: none; }
+}

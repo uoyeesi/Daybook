@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Create an account{% endblock %}
+{% block main %}
+<div class="entry">
+  <h1>Create an account</h1>
+  <p class="lead">A name and a password are all it takes. Nothing else is asked for or kept.</p>
+  <form class="entry-form" method="post" action="{{ url_for('accounts.register') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="username">Name</label>
+      <p class="hint" id="username-hint">3 to 30 letters, numbers, dots, dashes or underscores.</p>
+      <input id="username" name="username" type="text" value="{{ name }}" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-hint{% if problems.username %} username-problem{% endif %}" {% if problems.username %}aria-invalid="true"{% endif %} {% if not name or problems.username %}autofocus{% endif %}>
+      {% if problems.username %}<p class="field-problem" id="username-problem">{{ problems.username }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <p class="hint" id="password-hint">At least 10 characters. A few words in a row work well.</p>
+      <input id="password" name="password" type="password" maxlength="200" autocomplete="new-password" aria-describedby="password-hint{% if problems.password %} password-problem{% endif %}" {% if problems.password %}aria-invalid="true"{% endif %}>
+      {% if problems.password %}<p class="field-problem" id="password-problem">{{ problems.password }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="again">Password, once more</label>
+      <input id="again" name="again" type="password" maxlength="200" autocomplete="new-password" {% if problems.again %}aria-invalid="true" aria-describedby="again-problem"{% endif %}>
+      {% if problems.again %}<p class="field-problem" id="again-problem">{{ problems.again }}</p>{% endif %}
+    </div>
+    <div class="controls">
+      <button class="btn" type="submit">Create account</button>
+    </div>
+  </form>
+  <p class="aside">Already have one? <a href="{{ url_for('accounts.sign_in') }}">Sign in</a>.</p>
+</div>
+{% endblock %}

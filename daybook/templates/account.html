@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Your account{% endblock %}
+{% block main %}
+<header class="page-head">
+  <h1>Your account</h1>
+  <p class="lead">Signed in as <strong>{{ current_user.username }}</strong>, with {{ event_count }} {{ "event" if event_count == 1 else "events" }} on the calendar.</p>
+</header>
+
+<section class="part" aria-labelledby="password-title">
+  <h2 id="password-title">Change your password</h2>
+  <form class="part-form" method="post" action="{{ url_for('accounts.change_password') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="current">Current password</label>
+      <input id="current" name="current" type="password" maxlength="200" autocomplete="current-password" {% if problems.current %}aria-invalid="true" aria-describedby="current-problem" autofocus{% endif %}>
+      {% if problems.current %}<p class="field-problem" id="current-problem">{{ problems.current }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="new">New password</label>
+      <p class="hint" id="new-hint">At least 10 characters.</p>
+      <input id="new" name="new" type="password" maxlength="200" autocomplete="new-password" aria-describedby="new-hint{% if problems.new %} new-problem{% endif %}" {% if problems.new %}aria-invalid="true"{% endif %}>
+      {% if problems.new %}<p class="field-problem" id="new-problem">{{ problems.new }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="again">New password, once more</label>
+      <input id="again" name="again" type="password" maxlength="200" autocomplete="new-password" {% if problems.again %}aria-invalid="true" aria-describedby="again-problem"{% endif %}>
+      {% if problems.again %}<p class="field-problem" id="again-problem">{{ problems.again }}</p>{% endif %}
+    </div>
+    <div class="controls">
+      <button class="btn" type="submit">Change password</button>
+    </div>
+    <p class="aside">Changing it signs you out on every other device.</p>
+  </form>
+</section>
+
+<section class="part" aria-labelledby="everywhere-title">
+  <h2 id="everywhere-title">Sign out everywhere</h2>
+  <form class="part-form" method="post" action="{{ url_for('accounts.sign_out_everywhere') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p>Signs you out on every device, this one included. Use it if you left yourself signed in somewhere.</p>
+    <div class="controls">
+      <button class="btn btn-quiet" type="submit">Sign out on every device</button>
+    </div>
+  </form>
+</section>
+
+<section class="part" aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete your account</h2>
+  <form class="part-form" method="post" action="{{ url_for('accounts.delete_account') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p>This removes your account and all {{ event_count }} {{ "event" if event_count == 1 else "events" }} from the server. It cannot be undone. To keep a copy, save a backup file from the calendar first.</p>
+    <div class="field">
+      <label for="delete-password">Your password, to confirm</label>
+      <input id="delete-password" name="password" type="password" maxlength="200" autocomplete="current-password" {% if problems.delete %}aria-invalid="true" aria-describedby="delete-problem" autofocus{% endif %}>
+      {% if problems.delete %}<p class="field-problem" id="delete-problem">{{ problems.delete }}</p>{% endif %}
+    </div>
+    <div class="controls">
+      <button class="btn btn-danger" type="submit">Delete my account</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

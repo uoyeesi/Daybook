@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Accounts are closed{% endblock %}
+{% block main %}
+<div class="entry">
+  <h1>New accounts are closed</h1>
+  <p class="lead">This server is not taking new accounts. If you already have one, you can still sign in.</p>
+  <div class="controls">
+    <a class="btn" href="{{ url_for('accounts.sign_in') }}">Sign in</a>
+  </div>
+</div>
+{% endblock %}
